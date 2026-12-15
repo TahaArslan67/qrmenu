@@ -4,17 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><!-- CATEGORY_NAME --> - Gözde Pide</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/menu.css">
     <link href="https://fonts.googleapis.com/css?family=Pacifico&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css?family=Quicksand:400,700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="menu-container">
-        <div class="menu-header">Gözde Pide Menü</div>
+    <main class="menu-container">
+        <header>
+            <div><a class="brand" href="/">Gözde Pide</a><span>Kozlu / Zonguldak</span></div>
+            <a class="call" href="tel:+905078620167" aria-label="Gözde Pide’yi ara">Bizi ara</a>
+        </header>
         <div class="menu-section">
-            <a href="/" class="back-button">← Kategorilere Dön</a>
-            <h2 class="category-title"><!-- CATEGORY_NAME --></h2>
-            <input type="text" id="item-search" class="search-input" placeholder="Ürün ara..." autocomplete="off">
+            <div class="tools">
+                <a href="/" class="back-button">← Menü</a>
+                <input type="search" id="item-search" aria-label="Bu kategoride ürün ara" placeholder="Ürün ara…" autocomplete="off">
+            </div>
+            <h1 class="category-title"><!-- CATEGORY_NAME --></h1>
+            <p id="empty" role="status" hidden>Aradığınız ürün bulunamadı.</p>
             
             <div class="two-column-layout">
                 <!-- Ürünler Sütunu (Sol taraf) -->
@@ -30,15 +36,18 @@
                 </div>
             </div>
         </div>
-        <div class="menu-footer">Afiyet olsun!</div>
-    </div>
+        <footer><a href="https://maps.app.goo.gl/VZVX9XEvmp1oveXo9">Yol tarifi</a> · <a href="tel:+905078620167">0507 862 01 67</a></footer>
+    </main>
     <script>
+      const normalize = text => text.toLocaleLowerCase('tr').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').trim();
+      const rows = [...document.querySelectorAll('.menu-item-row')];
       document.getElementById('item-search').addEventListener('input', function(e) {
-        const term = e.target.value.toLowerCase().trim();
-        document.querySelectorAll('.menu-item-row').forEach(function(row) {
-          const name = row.querySelector('.menu-item-name').textContent.toLowerCase();
-          row.style.display = name.includes(term) ? '' : 'none';
+        const term = normalize(e.target.value);
+        rows.forEach(row => {
+          row.hidden = !normalize(row.querySelector('.menu-item-name').textContent).includes(term);
         });
+        document.getElementById('empty').hidden = !rows.length || rows.some(row => !row.hidden);
       });
     </script>
 </body>
