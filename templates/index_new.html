@@ -21,11 +21,21 @@
                 <!-- CATEGORIES_GRID -->
             </nav>
         </div>
-        <footer>Deniz manzarası eşliğinde taş fırın lezzetleri</footer>
+        <footer>Deniz manzarası eşliğinde taş fırın lezzetleri<br><small class="credit">Bazı ürün fotoğrafları temsilidir</small></footer>
     </main>
+    <div class="lightbox" id="lightbox" hidden><img alt="Ürün fotoğrafı"></div>
     <nav class="bottombar">
         <a class="b-primary" href="tel:+905078620167">Ara: 0507 862 01 67</a>
         <a class="b-secondary" href="https://maps.app.goo.gl/VZVX9XEvmp1oveXo9">Yol Tarifi</a>
     </nav>
+    <script>
+      const lb = document.getElementById('lightbox');
+      document.querySelectorAll('.item-thumb').forEach(img => img.addEventListener('click', () => {
+        lb.querySelector('img').src = img.dataset.full;
+        lb.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }));
+      lb.addEventListener('click', () => { lb.hidden = true; document.body.style.overflow = ''; });
+    </script>
 </body>
 </html>

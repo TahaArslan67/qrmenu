@@ -21,14 +21,14 @@
             </div>
             <nav class="catnav" aria-label="Kategoriler"><!-- CATEGORY_NAV --></nav>
             <h1 class="category-title"><!-- CATEGORY_NAME --></h1>
-            <div class="photostrip"><!-- CATEGORY_IMAGES --></div>
             <ul class="menu-list">
                 <!-- CATEGORY_ITEMS -->
             </ul>
             <p id="empty" role="status" hidden>Aradığınız ürün bulunamadı.</p>
         </div>
-        <footer>Deniz manzarası eşliğinde taş fırın lezzetleri</footer>
+        <footer>Deniz manzarası eşliğinde taş fırın lezzetleri<br><small class="credit">Bazı ürün fotoğrafları temsilidir</small></footer>
     </main>
+    <div class="lightbox" id="lightbox" hidden><img alt="Ürün fotoğrafı"></div>
     <nav class="bottombar">
         <a class="b-primary" href="tel:+905078620167">Ara: 0507 862 01 67</a>
         <a class="b-secondary" href="https://maps.app.goo.gl/VZVX9XEvmp1oveXo9">Yol Tarifi</a>
@@ -45,6 +45,13 @@
         document.getElementById('empty').hidden = !rows.length || rows.some(row => !row.hidden);
       });
       document.querySelector('.catnav .active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+      const lb = document.getElementById('lightbox');
+      document.querySelectorAll('.item-thumb').forEach(img => img.addEventListener('click', () => {
+        lb.querySelector('img').src = img.dataset.full;
+        lb.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }));
+      lb.addEventListener('click', () => { lb.hidden = true; document.body.style.overflow = ''; });
     </script>
 </body>
 </html>

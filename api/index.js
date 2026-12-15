@@ -449,6 +449,19 @@ async function connectToDatabase() {
 
 // Ana sayfa - Kategorileri göster
 // Eski ürünler kategori numarası, yeni kayıtlar ObjectId kullanabiliyor.
+// Ürün fotoğrafları: static/item_images/<ascii-urun-adi>.jpg
+let itemImageSet = new Set();
+try {
+  itemImageSet = new Set(fs.readdirSync(path.join(__dirname, '..', 'static', 'item_images')));
+} catch (e) { /* klasör yoksa fotoğrafsız devam */ }
+
+function itemThumb(item) {
+  const file = toAscii(item.name) + '.jpg';
+  if (!itemImageSet.has(file)) return '';
+  const src = `/static/item_images/${file}`;
+  return `<img class="item-thumb" src="${src}" alt="" loading="lazy" data-full="${src}">`;
+}
+
 function capitalizeTr(text) {
   const t = String(text || '').trim();
   return t ? t.charAt(0).toLocaleUpperCase('tr') + t.slice(1) : t;
@@ -517,6 +530,7 @@ async function renderIndex() {
         featuredItems.forEach(item => {
           featuredHtml += `
             <li class="menu-item-row">
+              ${itemThumb(item)}
               <div class="menu-item-info">
                 <span class="menu-item-name">${item.name}</span>
                 ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${capitalizeTr(item.description)}</div>` : ''}
@@ -614,6 +628,7 @@ async function renderCategory(categoryId) {
       items.forEach(item => {
         itemsHtml += `
           <li class="menu-item-row">
+            ${itemThumb(item)}
             <div class="menu-item-info">
               <span class="menu-item-name">${item.name}</span>
               ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${capitalizeTr(item.description)}</div>` : ''}
@@ -654,8 +669,8 @@ async function renderCategory(categoryId) {
       imagesHtml = `<div class="category-image-container"><img src="/static/category_images/${categoryName}.jpg" class="category-detail-img" alt="${category.name}" onerror="this.onerror=null; this.src='/static/placeholder.svg'"></div>`;
     }
 
-    // Resimleri HTML'e ekle
-    html = html.replace('<!-- CATEGORY_IMAGES -->', imagesHtml);
+    // Ürün fotoğrafları artık satırların içinde; galeri şeridi kullanılmıyor
+    html = html.replace('<!-- CATEGORY_IMAGES -->', '');
     
     return {
       statusCode: 200,

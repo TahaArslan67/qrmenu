@@ -318,3 +318,41 @@ footer {
     border-radius: 18px 18px 0 0;
   }
 }
+
+/* ---- Ürün fotoğrafları ---- */
+.menu-item-row { align-items: center; }
+.item-thumb {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+  object-fit: cover;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px #3a1f0e26;
+  background: #e8ddc9;
+  transition: transform .15s ease;
+}
+.item-thumb:active { transform: scale(.94); }
+.menu-item-row:not(:has(.item-thumb)) .menu-item-info { padding-left: 2px; }
+.credit { color: #b3a48e; font-style: normal; font-size: .72rem; }
+
+/* ---- Fotoğraf büyütme ---- */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #140b05ee;
+  padding: 20px;
+  cursor: zoom-out;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 14px;
+  box-shadow: 0 10px 50px #000;
+  object-fit: contain;
+}
