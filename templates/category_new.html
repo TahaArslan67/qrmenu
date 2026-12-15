@@ -19,28 +19,23 @@
                 <a href="/" class="back-button">← Menü</a>
                 <input type="search" id="item-search" aria-label="Bu kategoride ürün ara" placeholder="Ürün ara…" autocomplete="off">
             </div>
+            <nav class="catnav" aria-label="Kategoriler"><!-- CATEGORY_NAV --></nav>
             <h1 class="category-title"><!-- CATEGORY_NAME --></h1>
+            <div class="photostrip"><!-- CATEGORY_IMAGES --></div>
+            <ul class="menu-list">
+                <!-- CATEGORY_ITEMS -->
+            </ul>
             <p id="empty" role="status" hidden>Aradığınız ürün bulunamadı.</p>
-            
-            <div class="two-column-layout">
-                <!-- Ürünler Sütunu (Sol taraf) -->
-                <div class="products-column">
-                    <ul class="menu-list">
-                        <!-- CATEGORY_ITEMS -->
-                    </ul>
-                </div>
-                
-                <!-- Resimler Sütunu (Sağ taraf) -->
-                <div class="images-column">
-                    <!-- CATEGORY_IMAGES -->
-                </div>
-            </div>
         </div>
-        <footer><a href="https://maps.app.goo.gl/VZVX9XEvmp1oveXo9">Yol tarifi</a> · <a href="tel:+905078620167">0507 862 01 67</a></footer>
+        <footer>Deniz manzarası eşliğinde taş fırın lezzetleri</footer>
     </main>
+    <nav class="bottombar">
+        <a class="b-primary" href="tel:+905078620167">Ara: 0507 862 01 67</a>
+        <a class="b-secondary" href="https://maps.app.goo.gl/VZVX9XEvmp1oveXo9">Yol Tarifi</a>
+    </nav>
     <script>
       const normalize = text => text.toLocaleLowerCase('tr').normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').trim();
+        .replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').trim();
       const rows = [...document.querySelectorAll('.menu-item-row')];
       document.getElementById('item-search').addEventListener('input', function(e) {
         const term = normalize(e.target.value);
@@ -49,6 +44,7 @@
         });
         document.getElementById('empty').hidden = !rows.length || rows.some(row => !row.hidden);
       });
+      document.querySelector('.catnav .active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
     </script>
 </body>
 </html>

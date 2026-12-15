@@ -1,142 +1,320 @@
 :root {
-  --paper: #fffaf2;
-  --ink: #2b1912;
-  --red: #a22e15;
-  --line: #e6dacc;
-  --space: clamp(14px, 4vw, 32px);
+  --paper: #faf4e8;
+  --card: #fffdf8;
+  --ink: #2a170c;
+  --muted: #7a6452;
+  --red: #b03a17;
+  --red-dark: #8c2a0f;
+  --gold: #c98f2d;
+  --line: #e9dcc6;
+  --space: clamp(14px, 4vw, 28px);
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 16px/1.45 Quicksand, sans-serif;
+  font: 16px/1.5 Quicksand, sans-serif;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
-a { color: inherit; text-decoration: none; font-weight: 700; }
-a:focus-visible, input:focus-visible { outline: 3px solid #19759d; outline-offset: 3px; }
+a { color: inherit; text-decoration: none; font-weight: 700; -webkit-tap-highlight-color: transparent; }
+a:focus-visible, input:focus-visible { outline: 3px solid #19759d; outline-offset: 2px; }
 h1, h2, ul { margin: 0; }
-h2, .category-title { font-size: 1.45rem; margin-bottom: 12px; }
-.menu-container { max-width: 1040px; margin: auto; background: var(--paper); }
+
+.menu-container { max-width: 720px; margin: auto; min-height: 100vh; background: var(--paper); }
+
+/* ---- Üst görsel alan ---- */
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 22px var(--space);
-  color: white;
-  background: linear-gradient(100deg, #160c06ed, #170a0344), url('/static/uploads/pide_bg.jpg') center 48% / cover;
+  gap: 12px;
+  padding: 26px var(--space);
+  color: #fff;
+  background:
+    linear-gradient(100deg, #160c06f2 30%, #170a0366),
+    url('/static/uploads/pide_bg.jpg') center 46% / cover;
 }
 header h1, .brand {
   display: block;
-  font: 400 clamp(28px, 7vw, 40px)/1.45 Pacifico, cursive;
+  font: 400 clamp(30px, 7.5vw, 42px)/1.4 Pacifico, cursive;
+  text-shadow: 0 2px 10px #0009;
 }
-header span { font-size: .85rem; letter-spacing: .05em; font-weight: 700; }
-.call, .back-button, footer a {
+header span { font-size: .8rem; letter-spacing: .04em; font-weight: 700; opacity: .92; }
+.call {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 46px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--paper);
+  color: var(--red);
+  border-radius: 24px;
+  box-shadow: 0 3px 10px #0006;
 }
-.call { padding: 0 18px; background: var(--paper); color: var(--red); border-radius: 24px; }
-.menu-section { padding: 16px var(--space); }
+.call:active { transform: scale(.96); }
+
+.menu-section { padding: 16px var(--space) 8px; }
+
+/* ---- Öne çıkanlar ---- */
 .featured-section {
-  background: #fff0da;
-  border-left: 4px solid var(--red);
-  padding: 10px 14px;
-  border-radius: 0 12px 12px 0;
-  margin-bottom: 16px;
+  background: linear-gradient(120deg, #fff3d9, #ffe9c2);
+  border: 1px solid #ecd9ac;
+  border-left: 5px solid var(--gold);
+  padding: 12px 14px 10px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 14px #b07d2040;
 }
-.featured-title { color: var(--red); font-size: .85rem; margin-bottom: 2px; }
-.featured-section .menu-item-row { padding: 3px 0; }
-.category-grid, .images-column {
+.featured-title {
+  color: #8a6210;
+  font-size: .78rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.featured-section .menu-item-row { padding: 4px 0; }
+.featured-section .menu-item-name::before { content: "★ "; color: var(--gold); }
+
+h2 { font-size: 1.3rem; margin-bottom: 14px; }
+
+/* ---- Ana sayfa kategori kartları ---- */
+.category-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 .category-card {
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: end;
-  min-height: clamp(112px, 32vw, 182px);
-  border-radius: 15px;
+  min-height: clamp(120px, 34vw, 190px);
+  border-radius: 16px;
   overflow: hidden;
-  color: white;
+  color: #fff;
   background: #55301e;
+  box-shadow: 0 4px 14px #3a1f0e33;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.category-img-container, .category-card::before {
+.category-card:active { transform: scale(.97); }
+.category-img-container {
   position: absolute;
   inset: 0;
   z-index: -2;
 }
 .category-card::before {
   content: "";
+  position: absolute;
+  inset: 0;
   z-index: -1;
-  background: linear-gradient(transparent 20%, #10070240 43%, #100702ef);
+  background: linear-gradient(#10070205 30%, #10070238 55%, #100702ee);
 }
-.category-img, .category-detail-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.category-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) contrast(1.04);
+}
+.category-count {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #0009;
+  backdrop-filter: blur(4px);
+  font-size: .72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  letter-spacing: .02em;
+}
 .category-name {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 12px;
-  font-size: clamp(18px, 4vw, 22px);
+  padding: 12px 14px;
+  font-size: clamp(18px, 4.4vw, 22px);
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 4px black;
+  text-shadow: 0 1px 5px #000c;
 }
-.category-name::after { content: "›"; font-size: 1.45em; line-height: 1; }
-.category-card:hover .category-name, footer a:hover { text-decoration: underline; }
+.category-name::after { content: "›"; font-size: 1.4em; line-height: 1; opacity: .9; }
+
+/* ---- Kategori sayfası araç çubuğu ---- */
 .tools {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   position: sticky;
   top: 0;
+  z-index: 10;
   background: var(--paper);
-  padding: 8px 0;
-  margin: -8px 0 10px;
+  padding: 10px 0;
+  margin: -10px 0 4px;
   color: var(--red);
 }
-.back-button, .menu-item-price { white-space: nowrap; }
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
 input {
   flex: 1;
   min-width: 0;
+  height: 44px;
   font: inherit;
   color: var(--ink);
-  border: 1px solid #a38e7b;
-  padding: 0 14px;
-  border-radius: 12px;
-  height: 46px;
+  background: var(--card);
+  border: 1px solid #c9b699;
+  padding: 0 16px;
+  border-radius: 22px;
 }
-.menu-list { list-style: none; padding: 0; }
-.menu-item-row:not([hidden]) {
+input::placeholder { color: #a89981; }
+
+/* ---- Kategori gezinme çubuğu ---- */
+.catnav {
   display: flex;
-  justify-content: space-between;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 0 10px;
+  margin: 0 calc(var(--space) * -1);
+  padding-left: var(--space);
+  padding-right: var(--space);
+}
+.catnav::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .92rem;
+  box-shadow: 0 1px 4px #3a1f0e14;
+}
+.chip:active { transform: scale(.95); }
+.chip.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+/* ---- Başlık ---- */
+.category-title { font-size: 1.6rem; margin: 8px 0 12px; }
+
+/* ---- Fotoğraf şeridi ---- */
+.photostrip {
+  display: flex;
   gap: 12px;
-  font-weight: 700;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 calc(var(--space) * -1) 16px;
+  padding: 2px var(--space) 8px;
 }
-.menu-item-row { padding: 14px 0; }
+.photostrip::-webkit-scrollbar { display: none; }
+.photostrip:empty { display: none; margin: 0; }
+.photo {
+  flex: none;
+  width: min(78%, 340px);
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  scroll-snap-align: center;
+  box-shadow: 0 5px 18px #3a1f0e30;
+  background: #e8ddc9;
+}
+.category-detail-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) contrast(1.04);
+}
+
+/* ---- Ürün listesi ---- */
+.menu-list { list-style: none; padding: 0; }
+.menu-item-row:not([hidden]) { display: flex; align-items: baseline; gap: 10px; }
+.menu-item-row { padding: 13px 0; }
 .menu-item-row + .menu-item-row { border-top: 1px solid var(--line); }
-.menu-item-info { overflow-wrap: anywhere; }
-.menu-item-desc { color: #655044; font-size: .92rem; font-weight: 400; margin-top: 4px; }
-.menu-item-price { color: var(--red); font-variant-numeric: tabular-nums; }
-.images-column { align-content: start; margin-top: 12px; }
-.category-image-container { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; }
-footer { border-top: 1px solid var(--line); padding: 10px 0 20px; text-align: center; color: var(--red); }
-footer a { padding: 0 8px; }
-@media (min-width: 680px) {
-  body { background: radial-gradient(ellipse at top, #563421, #211713); min-height: 100vh; padding: 24px; }
-  .menu-container { border-radius: 22px; overflow: clip; }
-  .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .category-card:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
-  .two-column-layout:has(.category-detail-img) {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 28px;
-  }
-  .menu-item-row { font-size: 1.1rem; }
+.menu-item-info { flex: 1; overflow-wrap: anywhere; }
+.menu-item-name { font-weight: 700; font-size: 1.02rem; }
+.menu-item-name::after {
+  content: "";
+  display: inline-block;
+  flex: 1;
 }
-@media (min-width: 920px) {
-  .category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .category-card:last-child:nth-child(3n+1) { grid-column: auto; }
-  .category-card:first-child:nth-last-child(7) { grid-column: span 2; }
+.menu-item-desc { color: var(--muted); font-size: .88rem; margin-top: 3px; }
+.menu-item-price {
+  color: var(--red);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: #b03a1712;
+  padding: 3px 10px;
+  border-radius: 14px;
+  font-size: .95rem;
+}
+.no-items { color: var(--muted); padding: 20px 0; }
+#empty { color: var(--muted); padding: 16px 0; }
+
+/* ---- Alt bilgi ve sabit butonlar ---- */
+footer {
+  padding: 18px var(--space) 26px;
+  text-align: center;
+  color: var(--muted);
+  font-size: .85rem;
+  font-style: italic;
+}
+.bottombar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: #faf4e8f2;
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 18px #3a1f0e1f;
+}
+.bottombar a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 1rem;
+  transition: transform .12s ease;
+}
+.bottombar a:active { transform: scale(.96); }
+.b-primary { background: var(--red); color: #fff; box-shadow: 0 4px 12px #b03a1750; }
+.b-primary:hover { background: var(--red-dark); }
+.b-secondary { background: var(--card); color: var(--red); border: 1.5px solid var(--red); }
+
+/* ---- Geniş ekran ---- */
+@media (min-width: 680px) {
+  body {
+    background: radial-gradient(ellipse at top, #4a2c1b, #1d1310);
+    padding: 28px 16px calc(90px + env(safe-area-inset-bottom));
+  }
+  .menu-container { border-radius: 24px; overflow: clip; box-shadow: 0 18px 60px #0009; }
+  .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu-item-name { font-size: 1.1rem; }
+  .bottombar {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 720px;
+    border-radius: 18px 18px 0 0;
+  }
 }

@@ -449,6 +449,11 @@ async function connectToDatabase() {
 
 // Ana sayfa - Kategorileri göster
 // Eski ürünler kategori numarası, yeni kayıtlar ObjectId kullanabiliyor.
+function capitalizeTr(text) {
+  const t = String(text || '').trim();
+  return t ? t.charAt(0).toLocaleUpperCase('tr') + t.slice(1) : t;
+}
+
 function categoryKeys(category) {
   const keys = [category._id, String(category._id)];
   const num = category.category_num;
@@ -486,11 +491,15 @@ async function renderIndex() {
         const defaultCategoryImgPath = `/static/category_images/${categoryNameAscii}.jpg`;
         const categoryImgPath = category.img_url || defaultCategoryImgPath;
         
+        const itemCount = items.filter(item =>
+          categoryKeys(category).some(key => String(item.category_id) === String(key))
+        ).length;
         categoriesGridHtml += `
           <a href="/category/${category._id}" class="category-card">
             <div class="category-img-container">
               <img src="${categoryImgPath}" alt="" class="category-img" decoding="async" onerror="this.onerror=null; this.src='/static/placeholder.svg'">
             </div>
+            ${itemCount ? `<span class="category-count">${itemCount} ürün</span>` : ''}
             <div class="category-name">${category.name}</div>
           </a>
         `;
@@ -510,7 +519,7 @@ async function renderIndex() {
             <li class="menu-item-row">
               <div class="menu-item-info">
                 <span class="menu-item-name">${item.name}</span>
-                ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${item.description}</div>` : ''}
+                ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${capitalizeTr(item.description)}</div>` : ''}
               </div>
               <span class="menu-item-price">${parseFloat(item.price).toFixed(0)} ₺</span>
             </li>
@@ -567,6 +576,17 @@ async function renderCategory(categoryId) {
     }
     
     console.log("Kategori bulundu:", category);
+
+    // Üst gezinme çubuğu için ürünü olan tüm kategoriler
+    const allCategories = await db.collection('categories').find({}).toArray();
+    const allItems = await db.collection('items').find({}).toArray();
+    const usedKeys = new Set(allItems.map(item => String(item.category_id)));
+    const navCategories = allCategories
+      .filter(c => categoryKeys(c).some(key => usedKeys.has(String(key))))
+      .sort((a, b) => (Number(a.category_num) || 0) - (Number(b.category_num) || 0));
+    const navHtml = navCategories.map(c =>
+      `<a href="/category/${c._id}" class="chip${String(c._id) === String(category._id) ? ' active' : ''}">${c.name}</a>`
+    ).join('');
     
     // Kategori sayısal ID'sini al
     const categoryNum = category.category_num;
@@ -585,6 +605,7 @@ async function renderCategory(categoryId) {
     
     // Kategori adını ekle
     html = html.replace(/<!-- CATEGORY_NAME -->/g, category.name);
+    html = html.replace('<!-- CATEGORY_NAV -->', navHtml);
     
     // Kategori ürünlerini ekle
     let itemsHtml = '';
@@ -595,7 +616,7 @@ async function renderCategory(categoryId) {
           <li class="menu-item-row">
             <div class="menu-item-info">
               <span class="menu-item-name">${item.name}</span>
-              ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${item.description}</div>` : ''}
+              ${item.description && item.description.trim() !== item.name.trim() ? `<div class="menu-item-desc">${capitalizeTr(item.description)}</div>` : ''}
             </div>
             <span class="menu-item-price">${parseFloat(item.price).toFixed(0)} ₺</span>
           </li>
@@ -622,7 +643,7 @@ async function renderCategory(categoryId) {
       if (imageFiles.length > 0) {
         // Sadece içerik resimlerini göster (ana kategori resmi asla gösterilmez)
         imageFiles.forEach(imgFile => {
-          imagesHtml += `<div class="category-image-container"><img src="/static/category_images/${imgFile}" class="category-detail-img" loading="lazy" alt="${category.name}" onerror="this.onerror=null; this.src='/static/placeholder.svg'"></div>`;
+          imagesHtml += `<div class="photo"><img src="/static/category_images/${imgFile}" class="category-detail-img" loading="lazy" alt="${category.name}" onerror="this.onerror=null; this.src='/static/placeholder.svg'"></div>`;
         });
       } else {
         // Hiç içerik resmi yoksa, hiçbir şey gösterme
