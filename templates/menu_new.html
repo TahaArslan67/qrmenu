@@ -3,37 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR Menü</title>
+    <title>QR Menü - Gözde Pide</title>
     <link rel="stylesheet" href="/static/style.css">
     <link href="https://fonts.googleapis.com/css?family=Pacifico&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css?family=Quicksand:400,700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="menu-container">
-        <div class="menu-header">Gözde Pide Menü</div>
+        <div class="menu-header" onclick="window.location.href='/'">Gözde Pide Menü</div>
         <div class="menu-section">
-            <input type="text" id="menu-search" class="search-input" placeholder="Ürün veya kategori ara..." autocomplete="off">
+            <div class="menu-top-bar">
+                <input type="text" id="menu-search" class="search-input" placeholder="Ürün ara..." autocomplete="off">
+                <a href="/info" class="info-btn" title="Restoran Bilgisi">ℹ️</a>
+            </div>
+            <div id="category-filters" class="category-filters"></div>
             <!-- MENU_CONTENT -->
         </div>
         <div class="menu-footer">Afiyet olsun!</div>
     </div>
     <script>
-      document.getElementById('menu-search').addEventListener('input', function(e) {
-        const term = e.target.value.toLowerCase().trim();
-        document.querySelectorAll('.menu-item-row').forEach(function(row) {
-          const name = row.querySelector('.menu-item-name').textContent.toLowerCase();
-          row.style.display = name.includes(term) ? '' : 'none';
+      var activeCategory = 'all';
+
+      // Build category filter chips
+      var categories = [];
+      document.querySelectorAll('.menu-section-title').forEach(function(title) {
+        var catName = title.textContent.trim();
+        categories.push({ name: catName, el: title });
+      });
+
+      var filterContainer = document.getElementById('category-filters');
+      if (filterContainer && categories.length > 0) {
+        var allChip = '<button class="cat-chip active" data-cat="all">Tümü</button>';
+        var chips = categories.map(function(c) {
+          return '<button class="cat-chip" data-cat="' + c.name + '">' + c.name + '</button>';
+        }).join('');
+        filterContainer.innerHTML = allChip + chips;
+
+        filterContainer.querySelectorAll('.cat-chip').forEach(function(chip) {
+          chip.addEventListener('click', function() {
+            filterContainer.querySelectorAll('.cat-chip').forEach(function(c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            activeCategory = this.dataset.cat;
+            applyFilters();
+          });
         });
+      }
+
+      function applyFilters() {
+        var term = document.getElementById('menu-search').value.toLowerCase().trim();
         document.querySelectorAll('.menu-section-title').forEach(function(title) {
-          let ul = title.nextElementSibling;
+          var catName = title.textContent.trim();
+          var categoryMatches = (activeCategory === 'all' || activeCategory === catName);
+          var ul = title.nextElementSibling;
           while (ul && !ul.classList.contains('menu-list')) {
             ul = ul.nextElementSibling;
           }
-          const rows = ul ? ul.querySelectorAll('.menu-item-row') : [];
-          const hasVisible = Array.from(rows).some(r => r.style.display !== 'none');
+          var rows = ul ? ul.querySelectorAll('.menu-item-row') : [];
+          var hasVisible = false;
+          rows.forEach(function(row) {
+            var name = row.querySelector('.menu-item-name') ? row.querySelector('.menu-item-name').textContent.toLowerCase() : '';
+            var desc = row.querySelector('.menu-item-desc') ? row.querySelector('.menu-item-desc').textContent.toLowerCase() : '';
+            var matchesSearch = !term || name.includes(term) || desc.includes(term);
+            var visible = categoryMatches && matchesSearch;
+            row.style.display = visible ? '' : 'none';
+            if (visible) hasVisible = true;
+          });
           title.style.display = hasVisible ? '' : 'none';
         });
-      });
+      }
+
+      document.getElementById('menu-search').addEventListener('input', applyFilters);
     </script>
 </body>
 </html>

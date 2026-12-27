@@ -57,6 +57,29 @@ const mockData = {
 let useLocalData = false;
 let dbClient = null;
 
+// In-memory cache for menu data (60 second TTL)
+const menuCache = { data: null, expiry: 0 };
+const MENU_CACHE_TTL = 60 * 1000;
+
+async function getCachedMenuData() {
+  const now = Date.now();
+  if (menuCache.data && now < menuCache.expiry) {
+    return menuCache.data;
+  }
+  const db = await connectToDatabase();
+  const categories = await db.collection('categories').find({}).toArray();
+  const items = await db.collection('items').find({}).toArray();
+  categories.sort((a, b) => (Number(a.category_num) || 0) - (Number(b.category_num) || 0));
+  menuCache.data = { categories, items };
+  menuCache.expiry = now + MENU_CACHE_TTL;
+  return menuCache.data;
+}
+
+function invalidateMenuCache() {
+  menuCache.data = null;
+  menuCache.expiry = 0;
+}
+
 // HTML şablonları
 const menuTemplate = fs.readFileSync(path.join(__dirname, '../templates/menu_new.html'), 'utf8');
 const adminTemplate = fs.readFileSync(path.join(__dirname, '../templates/admin_new.html'), 'utf8');
@@ -450,12 +473,7 @@ async function connectToDatabase() {
 // Ana sayfa - Kategorileri göster
 async function renderIndex() {
   try {
-    const db = await connectToDatabase();
-    const categories = await db.collection('categories').find({}).toArray();
-    const items = await db.collection('items').find({}).toArray();
-    
-    // Kategorileri sırala
-    categories.sort((a, b) => (Number(a.category_num) || 0) - (Number(b.category_num) || 0));
+    const { categories, items } = await getCachedMenuData();
     
     // HTML şablonunu oku
     let html = indexTemplate;
@@ -473,7 +491,7 @@ async function renderIndex() {
         categoriesGridHtml += `
           <a href="/category/${category._id}" class="category-card">
             <div class="category-img-container">
-              <img src="${categoryImgPath}" alt="${category.name}" class="category-img" onerror="this.onerror=null; this.src='/static/placeholder.svg'">
+              <img src="${categoryImgPath}" alt="${category.name}" class="category-img" loading="lazy" onerror="this.onerror=null; this.src='/static/placeholder.svg'">
             </div>
             <div class="category-name">${category.name}</div>
           </a>
@@ -640,12 +658,7 @@ async function renderCategory(categoryId) {
 // Menü sayfası (eski)
 async function renderMenu() {
   try {
-    const db = await connectToDatabase();
-    const categories = await db.collection('categories').find({}).toArray();
-    const items = await db.collection('items').find({}).toArray();
-    
-    // Kategorileri sırala
-    categories.sort((a, b) => (Number(a.category_num) || 0) - (Number(b.category_num) || 0));
+    const { categories, items } = await getCachedMenuData();
     
     // HTML şablonunu oku
     let html = menuTemplate;
@@ -653,9 +666,6 @@ async function renderMenu() {
     // Kategorileri ve ürünleri ekle
     let menuContent = '';
     
-    // Kategori ve ürün id'lerini ve tiplerini logla
-    console.log('Kategoriler:', categories.map(c => ({ _id: c._id, type: typeof c._id })));
-    console.log('Ürünler:', items.map(i => ({ name: i.name, category_id: i.category_id, type: typeof i.category_id })));
     if (categories.length > 0) {
       categories.forEach(category => {
         // Kategori başlığını ekle
@@ -670,12 +680,7 @@ async function renderMenu() {
         const categoryItems = items.filter(item => {
           try {
             if (typeof item.category_id === 'undefined' || typeof category.category_num === 'undefined') return false;
-            // Numeric eşleşme
-            const match = Number(item.category_id) === Number(category.category_num);
-            if (match) {
-              console.log('Kategori eşleşmesi:', { item: item.name, item_cat: item.category_id, cat_num: category.category_num });
-            }
-            return match;
+            return Number(item.category_id) === Number(category.category_num);
           } catch (e) {
             return false;
           }
@@ -684,7 +689,6 @@ async function renderMenu() {
         // Kategoriye ait ürünleri ekle
         if (categoryItems.length > 0) {
           categoryItems.forEach(item => {
-            console.log('HTML ekleniyor:', { kategori: category.name, urun: item.name, id: item._id, cat_id: item.category_id });
             menuContent += `
               <li class="menu-item-row">
                 <div class="menu-item-info">
@@ -1011,6 +1015,7 @@ async function handleAddItem(body, sessionId) {
       category_id: categoryNum,
       is_featured: !!is_featured
     });
+    invalidateMenuCache();
     
     return {
       statusCode: 302,
@@ -1086,6 +1091,7 @@ async function handleAddCategory(body, sessionId) {
       category_num,
       img_url: img_url || ''
     });
+    invalidateMenuCache();
     
     return {
       statusCode: 302,
@@ -1148,6 +1154,7 @@ async function handleDeleteItem(itemId, sessionId) {
     const result = await db.collection('items').deleteOne({
       _id: itemObjId
     });
+    invalidateMenuCache();
     
     if (result.deletedCount === 0) {
       return {
@@ -1230,6 +1237,7 @@ async function handleEditCategory(body, sessionId) {
       { _id: objCategoryId },
       { $set: { name, category_num, img_url: img_url || '' } }
     );
+    invalidateMenuCache();
     
     if (result.modifiedCount === 0) {
       return {
@@ -1310,6 +1318,7 @@ async function handleDeleteCategory(categoryId, sessionId) {
     const itemsResult = await db.collection('items').deleteMany({
       category_id: categoryObjId
     });
+    invalidateMenuCache();
     
     console.log(`Kategori ve ${itemsResult.deletedCount} ürün silindi.`);
     
@@ -1757,6 +1766,66 @@ async function handleAiApply(operations, sessionId) {
   }
 }
 
+// Restoran Bilgi Sayfası
+function renderInfoPage() {
+  const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  const hoursHtml = dayNames.map((name, i) => {
+    if (i === 0) return '<tr><td>' + name + '</td><td>Kapalı</td></tr>';
+    return '<tr><td>' + name + '</td><td>11:00 - 23:00</td></tr>';
+  }).join('');
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    body: `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restoran Bilgisi - Gözde Pide</title>
+<link rel="stylesheet" href="/static/style.css">
+<link href="https://fonts.googleapis.com/css?family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css?family=Quicksand:400,700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="info-page">
+  <div class="info-hero">
+    <h1>Gözde Pide</h1>
+    <p>1992'den beri lezzetin adresi</p>
+  </div>
+  <div class="info-body">
+    <div class="info-section">
+      <h2>📍 Hakkımızda</h2>
+      <p>Gözde Pide, 1992 yılından bu yana Konya'nın en köklü pide restoranlarından biridir. El açması pidelerimiz, taş fırında pişirilir ve günlük taze malzemelerle hazırlanır. Geleneksel lezzetleri modern bir sunumla buluşturuyoruz.</p>
+    </div>
+    <div class="info-section">
+      <h2>🕒 Çalışma Saatleri</h2>
+      <table class="info-hours-table">
+        ${hoursHtml}
+      </table>
+    </div>
+    <div class="info-section">
+      <h2>📞 İletişim</h2>
+      <div class="info-contact-card">
+        <p><strong>Telefon:</strong> <a href="tel:+903323000000">0332 300 00 00</a></p>
+        <p><strong>Adres:</strong> Konya Meram, Yeni Yol Cad. No:1</p>
+        <p><strong>WhatsApp:</strong> <a href="https://wa.me/903323000000">Sipariş için yazın</a></p>
+      </div>
+    </div>
+    <div class="info-section">
+      <h2>🚚 Teslimat</h2>
+      <p>Teslimat bölgesi içinde siparişler ortalama 45 dakikada ulaşır. Min sipariş tutarı şubeye göre değişebilir. Gel-Al ve restoranda yeme seçenekleri de mevcuttur.</p>
+    </div>
+    <div style="text-align:center;margin-top:20px;">
+      <a href="/" class="back-button">← Menüye Dön</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>`
+  };
+}
+
 // Admin: Sipariş Yönetimi sayfası
 function renderAdminOrders() {
   return `<!DOCTYPE html>
@@ -1801,13 +1870,14 @@ async function loadOrders(status) {
     const res = await fetch('/api/orders?status=' + status, { credentials: 'include' });
     if (res.status === 401) { window.location.href = '/login'; return; }
     const orders = await res.json();
+    cachedOrders = orders;
     if (!Array.isArray(orders) || orders.length === 0) {
       document.getElementById('orders-list').innerHTML = '<div class="no-data">Sipariş bulunamadı.</div>';
       return;
     }
     document.getElementById('orders-list').innerHTML = orders.map(o => {
       const items = (o.order_items || []).map(i =>
-        '<div class="order-item-row"><span>' + (i.quantity || 1) + 'x ' + (i.product_name || '') + '</span><span>' + (parseFloat(i.product_price) || 0) * (i.quantity || 1) + ' TL</span></div>'
+        '<div class="order-item-row"><span>' + (i.quantity || 1) + 'x ' + (i.product_name || '') + (i.note ? '<br><small style="color:#e65100;">📝 ' + i.note + '</small>' : '') + '</span><span>' + (parseFloat(i.product_price) || 0) * (i.quantity || 1) + ' TL</span></div>'
       ).join('');
       const date = new Date(o.created_at).toLocaleString('tr-TR');
       const branchName = o.branch ? o.branch.name : '-';
@@ -1825,12 +1895,13 @@ async function loadOrders(status) {
           '<div class="info-item"><strong>Ödeme:</strong> ' + (paymentMethods[o.payment_method] || o.payment_method) + '</div>' +
           '<div class="info-item"><strong>Toplam:</strong> ' + (parseFloat(o.total) || 0) + ' TL</div>' +
           (o.scheduled_for ? '<div class="info-item"><strong>Planlanan:</strong> ' + new Date(o.scheduled_for).toLocaleString('tr-TR') + '</div>' : '') +
-          (o.note ? '<div class="info-item"><strong>Not:</strong> ' + o.note + '</div>' : '') +
+          (o.note ? '<div class="info-item" style="background:#fff8e1;padding:8px 12px;border-radius:8px;border-left:3px solid #e65100;margin-top:4px;"><strong>📝 Sipariş Notu:</strong> ' + o.note + '</div>' : '') +
         '</div>' +
         (items ? '<div class="order-items">' + items + '</div>' : '') +
         '<select class="status-select" onchange="updateStatus(\\'' + o.id + '\\', this.value)">' +
           Object.entries(statusLabels).map(([k, v]) => '<option value="' + k + '"' + (k === o.status ? ' selected' : '') + '>' + v + '</option>').join('') +
         '</select>' +
+        '<button class="pdf-btn" onclick="printOrder(\\'' + o.id + '\\')">📄 PDF</button>' +
       '</div>';
     }).join('');
   } catch (err) {
@@ -1857,6 +1928,47 @@ async function updateStatus(orderId, status) {
 }
 
 let currentStatus = 'all';
+var cachedOrders = [];
+
+async function printOrder(orderId) {
+  var order = cachedOrders.find(function(o) { return o.id === orderId; });
+  if (!order) { alert('Sipariş bulunamadı'); return; }
+  var items = (order.order_items || []).map(function(i) {
+    return '<tr><td>' + (i.quantity || 1) + '</td><td>' + (i.product_name || '') + '</td><td>' + (parseFloat(i.product_price) || 0) + ' TL</td><td>' + ((parseFloat(i.product_price) || 0) * (i.quantity || 1)) + ' TL</td></tr>';
+  }).join('');
+  var date = new Date(order.created_at).toLocaleString('tr-TR');
+  var branchName = order.branch ? order.branch.name : '-';
+  var userName = order.user ? (order.user.full_name || order.user.phone || '-') : '-';
+  var win = window.open('', '_blank');
+  win.document.write('<html><head><title>Sipariş #' + order.id.substring(0, 8) + '</title><style>' +
+    'body{font-family:Arial,sans-serif;margin:40px;color:#333;}' +
+    'h1{color:#B71C1C;border-bottom:3px solid #E65100;padding-bottom:10px;}' +
+    'table{width:100%;border-collapse:collapse;margin:20px 0;}' +
+    'th,td{padding:10px;border:1px solid #ddd;text-align:left;}' +
+    'th{background:#B71C1C;color:#fff;}' +
+    '.info{margin:15px 0;}' +
+    '.info strong{display:inline-block;width:120px;}' +
+    '.total{font-size:1.3rem;font-weight:bold;color:#B71C1C;margin-top:20px;}' +
+    '.note{background:#fff8e1;padding:12px;border-left:4px solid #e65100;margin:15px 0;border-radius:4px;}' +
+    '@media print{body{margin:10px;}}' +
+    '</style></head><body>' +
+    '<h1>Gözde Pide - Sipariş Özeti</h1>' +
+    '<div class="info"><strong>Sipariş No:</strong> #' + order.id.substring(0, 8).toUpperCase() + '</div>' +
+    '<div class="info"><strong>Tarih:</strong> ' + date + '</div>' +
+    '<div class="info"><strong>Şube:</strong> ' + branchName + '</div>' +
+    '<div class="info"><strong>Müşteri:</strong> ' + userName + '</div>' +
+    '<div class="info"><strong>Tip:</strong> ' + (orderTypes[order.order_type] || order.order_type) + '</div>' +
+    '<div class="info"><strong>Ödeme:</strong> ' + (paymentMethods[order.payment_method] || order.payment_method) + '</div>' +
+    (order.delivery_address ? '<div class="info"><strong>Adres:</strong> ' + order.delivery_address + '</div>' : '') +
+    (order.scheduled_for ? '<div class="info"><strong>Planlanan:</strong> ' + new Date(order.scheduled_for).toLocaleString('tr-TR') + '</div>' : '') +
+    (order.note ? '<div class="note"><strong>Sipariş Notu:</strong> ' + order.note + '</div>' : '') +
+    '<table><thead><tr><th>Adet</th><th>Ürün</th><th>Birim Fiyat</th><th>Tutar</th></tr></thead><tbody>' + items + '</tbody></table>' +
+    '<div class="total">Toplam: ' + (parseFloat(order.total) || 0) + ' TL</div>' +
+    '<p style="margin-top:30px;color:#999;font-size:0.85rem;">Bu belge Gözde Pide admin panelinden oluşturulmuştur.</p>' +
+    '<script>window.onload=function(){window.print();}</script>' +
+    '</body></html>');
+  win.document.close();
+}
 document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.addEventListener('click', function() {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -2211,6 +2323,12 @@ module.exports = async (req, res) => {
   if (url === '/menu') {
     const result = await renderMenu();
     return res.status(result.statusCode).end(result.body);
+  }
+
+  // Restoran bilgi sayfası
+  if (url === '/info') {
+    const result = renderInfoPage();
+    return res.status(result.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').end(result.body);
   }
   
   // Login sayfası

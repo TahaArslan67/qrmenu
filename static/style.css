@@ -565,3 +565,133 @@ body {
 .menu-img-thumb[src*="/static/placeholder.svg"] {
   object-fit: contain;
 }
+
+.menu-top-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.menu-top-bar .search-input {
+  flex: 1;
+  margin: 10px 0 20px 0;
+}
+.info-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1.5px solid #eee;
+  border-radius: 12px;
+  font-size: 1.2rem;
+  text-decoration: none;
+  box-shadow: 0 2px 10px #eee3;
+  transition: all 0.2s;
+  margin-bottom: 8px;
+}
+.info-btn:hover {
+  background: #fafafa;
+  transform: scale(1.05);
+  border-color: #e53935;
+}
+
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.cat-chip {
+  padding: 6px 16px;
+  border: 1.5px solid #eee;
+  border-radius: 20px;
+  background: #fff;
+  font-family: 'Quicksand', Arial, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 6px #eee2;
+}
+.cat-chip:hover {
+  border-color: #e53935;
+  color: #e53935;
+}
+.cat-chip.active {
+  background: #e53935;
+  color: #fff;
+  border-color: #e53935;
+}
+
+/* Restaurant info page */
+.info-page {
+  max-width: 600px;
+  margin: 38px auto;
+  background: rgba(255,255,255,0.95);
+  border-radius: 28px;
+  box-shadow: 0 6px 36px #eee;
+  border: 2px solid #eee;
+  overflow: hidden;
+}
+.info-hero {
+  background: linear-gradient(135deg, #B71C1C, #E65100);
+  color: #fff;
+  padding: 40px 24px;
+  text-align: center;
+}
+.info-hero h1 {
+  font-family: 'Pacifico', cursive;
+  font-size: 2rem;
+  margin: 0 0 8px 0;
+}
+.info-hero p {
+  margin: 0;
+  opacity: 0.9;
+  font-size: 1rem;
+}
+.info-body {
+  padding: 24px 28px;
+}
+.info-section {
+  margin-bottom: 24px;
+}
+.info-section h2 {
+  font-family: 'Montserrat', Arial, sans-serif;
+  font-size: 1.1rem;
+  color: #333;
+  margin-bottom: 10px;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 6px;
+}
+.info-section p, .info-section div {
+  font-size: 0.95rem;
+  color: #555;
+  line-height: 1.6;
+}
+.info-hours-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.info-hours-table td {
+  padding: 6px 0;
+  border-bottom: 1px dashed #eee;
+  font-size: 0.9rem;
+}
+.info-hours-table td:last-child {
+  text-align: right;
+  color: #888;
+}
+.info-contact-card {
+  background: #fff8e1;
+  border-radius: 12px;
+  padding: 16px;
+  border-left: 4px solid #e65100;
+}
+.info-contact-card a {
+  color: #e53935;
+  text-decoration: none;
+  font-weight: bold;
+}

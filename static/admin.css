@@ -601,3 +601,17 @@ tr:hover { background: #fafafa; }
   padding: 0 4px;
 }
 .toast-close:hover { color: var(--text); }
+
+.pdf-btn {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.pdf-btn:hover { background: #0d47a1; }
